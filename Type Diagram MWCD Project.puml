@@ -1,0 +1,433 @@
+@startuml Nexus_Type_Model
+title Nexus Platform -  Type Model (yellow = revised original class, white = new)
+
+left to right direction
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor White
+  BorderColor Black
+}
+hide empty members
+
+' ================= SYSTEM BOUNDARY =================
+class NexusPlatform <<system>> #FFFF00 {
+  + evaluateAccess(personaId : UUID, objectRef : String, action : String) : Boolean
+}
+
+class ExternalSource <<system>> {
+  + sourceId : String
+  + kind : String  {HR | ProjectSystem | ClientList}
+  + lastFeedAt : DateTime
+}
+
+' ================= IDENTITY, ORGANISATION, AUTHORITY =================
+abstract class Person <<actor>> #FFFF00 {
+  + personId : UUID
+  + legalName : String
+  + status : String  {Active | Suspended | Left | Returned}
+  + authenticate()
+  + viewAuthorityStatus() : AuthorityRecord [0..*]
+}
+
+class Employee <<actor>> #FFFF00 {
+  + homeOffice : String
+  + employmentType : String
+  + searchResources(query : String) : Resource [0..*]
+  + viewResource(resourceId : UUID)
+}
+
+class ExternalParticipant <<actor>> {
+  + engagementType : String  {Partner | Contractor | Client}
+}
+
+class IdentityLink {
+  + sourceSystem : String
+  + sourceStaffId : String
+  + validFrom : Date
+  + validTo : Date [0..1]
+}
+
+class Organisation {
+  + organisationId : UUID
+  + name : String
+  + type : String  {Asterion | Partner | Client}
+}
+
+class ProjectPersona {
+  + personaId : UUID
+  + validFrom : Date
+  + validTo : Date [0..1]
+}
+
+class AuthorityRecord {
+  + recordId : UUID
+  + assertion : String
+  + effectiveFrom : DateTime
+  + receivedAt : DateTime
+  + supersededBy : UUID [0..1]
+  + conflictState : String  {None | Disputed | Resolved}
+}
+
+class Project {
+  + projectId : UUID
+  + name : String
+  + restricted : Boolean
+  + confidentialityGroup : String
+}
+
+' ================= ROLES =================
+abstract class Role <<actor>> {
+  + roleId : UUID
+  + validFrom : DateTime
+  + validTo : DateTime [0..1]
+  + status : String
+}
+
+class Author <<actor>> #FFFF00 {
+  + specialisms : String [0..*]
+  + createDraft(resourceId : UUID, variantId : UUID) : Version
+  + editFragment(fragmentId : UUID, content : Text)
+  + declareSource(fragmentId : UUID, rightsId : UUID)
+  + submitForReview(versionId : UUID)
+}
+
+class Reviewer <<actor>> #FFFF00 {
+  + expertiseAreas : String [0..*]
+  + reviewVersion(versionId : UUID, contentHash : String) : Review
+  + requestChanges(versionId : UUID, feedback : Text)
+  + approveVersion(versionId : UUID, contentHash : String)
+}
+
+class ProjectManager <<actor>> #FFFF00 {
+  + decisionLimit : String
+  + evaluateImpact(versionId : UUID) : ImpactAssessment
+  + recordDecision(projectId : UUID, decision : Text) : Decision
+  + requestSpecialist(projectId : UUID, need : String) : SpecialistRequest
+  + allocateSpecialist(requestId : UUID) : Reservation
+  + replaceSpecialist(assignmentId : UUID, reason : Text) : Assignment
+  + reconcileRecords(recordIds : UUID [2..*]) : ReconciledRecord
+}
+
+class KnowledgeSteward <<actor>> #FFFF00 {
+  + jurisdiction : String
+  + manageRights(fragmentId : UUID)
+  + confirmVersion(versionId : UUID)
+  + forceStopUse(versionId : UUID, reason : Text) : CorrectionNotice
+  + processWithdrawal(fragmentId : UUID) : RightsStatement
+}
+
+class FieldEngineer <<actor>> #FFFF00 {
+  + lastSyncAt : DateTime [0..1]
+  + syncAssignment(assignmentId : UUID)
+  + recordObservation(recordId : UUID, finding : Text) : Observation
+  + sealRecord(recordId : UUID)
+  + submitRecord(recordId : UUID, idempotencyKey : UUID) : Submission
+  + acknowledgeNotice(noticeId : UUID) : Acknowledgement
+}
+
+class Specialist <<actor>> {
+  + expertiseAreas : String [1..*]
+  + homeOffice : String
+  + dailyCapacityHours : Decimal
+}
+
+class ClientRepresentative <<actor>> #FFFF00 {
+  + approvalLimit : String
+  + approveSpecialist(requestId : UUID, specialistId : UUID) : ClientApproval
+  + approveReplacement(assignmentId : UUID) : ClientApproval
+  + signInspectionRecord(recordId : UUID) : Signature
+  + disputeInspection(recordId : UUID) : DisputeCase
+}
+
+class SecurityOfficer <<actor>> #FFFF00 {
+  + jurisdiction : String
+  + clearanceLevel : String
+  + receiveAuthorityFeed(sourceId : String)
+  + manageAuthority(personId : UUID)
+  + auditEvidence(recordId : UUID)
+  + coInitiateAudit(period : DateRange)
+}
+
+class Director <<actor>> #FFFF00 {
+  + region : String
+  + reportingLevel : String
+  + viewMeasures(period : DateRange, region : String)
+  + exportMeasures(period : DateRange)
+  + coInitiateAudit(period : DateRange)
+}
+
+' ================= KNOWLEDGE DOMAIN =================
+class Resource {
+  + resourceId : UUID
+  + title : String
+  + discoverability : String  {Open | TitleHidden | Hidden}
+}
+
+class Variant {
+  + variantId : UUID
+  + installationScope : String
+  + equipmentConfiguration : String
+}
+
+class Version {
+  + versionId : UUID
+  + number : String
+  + status : String  {Draft | InReview | Approved | Published | Superseded | Withdrawn}
+  + contentHash : String
+  + approvedAt : DateTime [0..1]
+  + effectiveFrom : DateTime [0..1]
+  + effectiveTo : DateTime [0..1]
+}
+
+class Fragment {
+  + fragmentId : UUID
+  + origin : String  {Original | Adapted | Translation | ClientSupplied | TrainingDerived}
+  + contentHash : String
+}
+
+class RightsStatement {
+  + useRestriction : String  {Shareable | ViewOnly | NoIncorporation}
+  + withdrawalState : String  {None | Requested | Frozen | Retained}
+  + retainForRecords : Boolean
+  + retentionUntil : Date [0..1]
+}
+
+class Contribution {
+  + contributedAt : DateTime
+  + type : String  {Reuse | Adaptation | NewContribution}
+}
+
+class Review {
+  + reviewId : UUID
+  + outcome : String  {Approved | ChangesRequested | Rejected}
+  + reviewedContentHash : String
+  + conflictDeclared : Boolean
+  + reviewedAt : DateTime
+}
+
+class CorrectionNotice {
+  + noticeId : UUID
+  + severity : String
+  + stopUse : Boolean
+  + issuedAt : DateTime
+  + effectiveFrom : DateTime
+}
+
+class Acknowledgement {
+  + acknowledgedAt : DateTime
+  + receivedAt : DateTime
+  + deviceState : String  {Online | Offline}
+}
+
+class ImpactAssessment {
+  + outcome : String  {ApplyNow | Defer | NotApplicable}
+  + rationale : Text
+  + assessedAt : DateTime
+}
+
+class Decision {
+  + decisionId : UUID
+  + content : Text
+  + status : String  {Provisional | Ratified | Superseded}
+  + authorityBasisId : UUID
+  + madeAt : DateTime
+}
+
+' ================= SPECIALIST ALLOCATION =================
+class Certification {
+  + certificationId : UUID
+  + type : String
+  + issuer : String
+  + validFrom : Date
+  + expiresOn : Date
+  + status : String
+}
+
+class SpecialistRequest {
+  + requestId : UUID
+  + requiredExpertise : String [1..*]
+  + period : DateRange
+  + urgency : String
+}
+
+class Reservation {
+  + reservationId : UUID
+  + start : DateTime
+  + end : DateTime
+  + status : String  {Held | Confirmed | Released | Expired}
+  + lockVersion : Integer
+}
+
+class Assignment {
+  + assignmentId : UUID
+  + period : DateRange
+  + status : String  {Proposed | ClientApproved | Active | Suspended | Replaced | Ended}
+  + validUntil : Date
+  + certificationCheckedAt : DateTime
+}
+
+class ClientApproval {
+  + scope : String
+  + grantedAt : DateTime
+  + expiresAt : DateTime [0..1]
+  + status : String
+}
+
+class Arrangement {
+  + type : String  {Travel | SiteAccess}
+  + status : String  {Issued | Revoked | Reissued}
+}
+
+' ================= INSPECTION & RECORDS =================
+class Inspection {
+  + inspectionId : UUID
+  + conductedFrom : DateTime
+  + conductedTo : DateTime [0..1]
+}
+
+class InspectionRecord {
+  + recordId : UUID
+  + revision : Integer
+  + state : String  {Open | Sealed | Signed | Superseded}
+  + sealedHash : String [0..1]
+}
+
+class Observation {
+  + finding : Text
+  + recordedAt : DateTime
+  + deviceId : String
+  + authorityStateAtRecording : String
+}
+
+class Signature {
+  + signedAt : DateTime
+  + signedHash : String
+}
+
+class Submission {
+  + idempotencyKey : UUID
+  + receivedAt : DateTime
+  + outcome : String  {Accepted | Duplicate | Rejected}
+}
+
+class ReconciledRecord {
+  + reconciledAt : DateTime
+  + resolutionNotes : Text
+}
+
+' ================= ASSURANCE & MEASURES =================
+class DisputeCase {
+  + disputeId : UUID
+  + raisedAt : DateTime
+  + status : String
+}
+
+class AuditRequest {
+  + auditId : UUID
+  + period : DateRange
+  + approvals : Integer  {>= 2}
+}
+
+class AuditEvidence {
+  + evidenceId : UUID
+  + eventType : String
+  + subjectRef : String
+  + occurredAt : DateTime
+  + recordedAt : DateTime
+  + eventHash : String
+}
+
+class MeasureDefinition {
+  + measureId : UUID
+  + name : String
+  + minCohortSize : Integer
+  + reuseRule : String  {Reuse | Adaptation | NewContribution}
+}
+
+' ================= GENERALISATION =================
+Person <|-- Employee
+Person <|-- ExternalParticipant
+Role <|-- Author
+Role <|-- Reviewer
+Role <|-- ProjectManager
+Role <|-- KnowledgeSteward
+Role <|-- FieldEngineer
+Role <|-- Specialist
+Role <|-- ClientRepresentative
+Role <|-- SecurityOfficer
+Role <|-- Director
+
+' ================= ASSOCIATIONS =================
+Person "1" o-- "0..*" Role : holds
+Person "1" -- "1..*" IdentityLink
+IdentityLink "*" -- "1" Organisation : issued under
+Person "1" -- "0..*" ProjectPersona
+ProjectPersona "*" -- "1" Project
+Person "1" -- "0..*" Certification
+Person "*" ..> "1" NexusPlatform : uses
+AuthorityRecord "*" -- "1" Person : about
+AuthorityRecord "*" -- "1" ExternalSource : asserted by
+Project "*" -- "1" Organisation : client
+Role "*" -- "0..*" Project : scoped to
+
+Resource "1" *-- "1..*" Variant
+Variant "1" *-- "1..*" Version
+Version "1" *-- "1..*" Fragment
+Fragment "*" --> "0..1" Fragment : derivedFrom
+Fragment "1" -- "1" RightsStatement
+Fragment "*" -- "1" Organisation : owner
+Resource "*" -- "0..1" Project : restrictedTo
+Author "1" -- "*" Contribution
+Contribution "*" -- "1" Fragment
+Version "1" -- "0..*" Review
+Review "*" -- "1" Reviewer
+Version "1" -- "0..*" CorrectionNotice
+CorrectionNotice "1" -- "0..*" Acknowledgement
+Acknowledgement "*" -- "1" FieldEngineer
+Version "1" -- "0..*" ImpactAssessment
+ImpactAssessment "*" -- "1" Project
+ImpactAssessment "*" -- "1" ProjectManager : by
+Decision "*" -- "1" Project
+Decision "*" -- "0..1" Version : concerns
+Decision "*" -- "1" ProjectManager : madeBy
+
+SpecialistRequest "*" -- "1" Project
+Assignment "*" -- "1" SpecialistRequest
+Assignment "*" -- "1" Specialist
+Assignment "1" -- "1..*" Reservation
+Reservation "*" -- "1" Specialist
+Assignment "1" -- "0..*" ClientApproval
+ClientApproval "*" -- "1" ClientRepresentative
+Assignment "1" -- "0..*" Arrangement
+Assignment "0..1" <-- "0..1" Assignment : replaces
+
+Inspection "*" -- "1" Assignment
+Inspection "*" -- "1" Version : guidance in force
+Inspection "1" -- "1..*" InspectionRecord
+InspectionRecord "1" *-- "0..*" Observation
+InspectionRecord "1" -- "0..1" Signature
+Signature "*" -- "1" ClientRepresentative
+InspectionRecord "1" -- "0..*" Submission
+InspectionRecord "2..*" -- "0..1" ReconciledRecord : consolidated into
+DisputeCase "*" -- "1" InspectionRecord
+AuditRequest "*" -- "0..1" DisputeCase
+AuditRequest "*" -- "*" AuditEvidence
+Director ..> MeasureDefinition
+
+note bottom of Review
+  Constraints:
+  1. reviewedContentHash must equal Version.contentHash.
+  2. A Reviewer with a Contribution to any Fragment of the Version
+     cannot approve it.
+end note
+
+note bottom of Reservation
+  Constraint: no two Confirmed Reservations for the same
+  Specialist may overlap in time.
+end note
+
+note bottom of InspectionRecord
+  Constraint: a Signed revision is immutable.
+  Later changes create a new revision, which is reconciled.
+end note
+@enduml

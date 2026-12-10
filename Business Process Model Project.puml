@@ -1,0 +1,168 @@
+@startuml Nexus_Business_Process
+title Nexus Platform - End-to-End Business Process
+
+skinparam shadowing false
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam ActivityBorderColor #444444
+skinparam swimlaneTitleFontStyle bold
+skinparam defaultFontSize 22
+skinparam ActivityFontSize 22
+skinparam ArrowFontSize 20
+skinparam SwimlaneTitleFontSize 26
+skinparam TitleFontSize 32
+skinparam NoteFontSize 20
+skinparam ActivityDiamondFontSize 20
+skinparam wrapWidth 260
+
+|Security Officer|
+start
+:Receive HR, project and client feeds;
+|Nexus Platform|
+:Resolve identities and apply precedence rules (UC10);
+:Update authority records, re-evaluate sessions and tokens;
+
+|Employee|
+:Search and discover resources (UC1);
+|Nexus Platform|
+:Evaluate access policy, return permitted items and record access;
+
+|Author|
+:Select Resource and Variant (UC2);
+|Nexus Platform|
+:Create draft version from current published version;
+
+|Author|
+repeat
+  :Edit sections, declare source and owner;
+  if (Imports client material?) then (yes)
+    |Nexus Platform|
+    :Ask for rights class;
+    if ("View only"?) then (yes)
+      :Reject incorporation;
+    else (no)
+      :Accept with provenance;
+    endif
+    |Author|
+  endif
+  :Submit for review;
+
+  |Nexus Platform|
+  :Assign independent reviewers;
+  :Freeze draft and compute content hash (UC3);
+
+  |Reviewer|
+  :Review the same immutable draft;
+  if (Changes requested?) then (yes)
+    |Nexus Platform|
+    :Create new draft version, reset approvals;
+    |Author|
+  else (no)
+  endif
+repeat while (Changes requested?) is (yes) not (no)
+
+|Nexus Platform|
+:Check all approvals share one content hash;
+
+|Knowledge Steward|
+:Confirm version;
+|Nexus Platform|
+:Publish version with effective date;
+
+if (Active work uses previous version?) then (yes)
+  |Nexus Platform|
+  :List active assignments and inspections (UC4);
+  |Knowledge Steward|
+  if (Safety-critical?) then (yes)
+    :Force "stop use";
+  else (no)
+  endif
+  |Project Manager|
+  :Evaluate impact (continue, switch, suspend);
+  :Record decision (UC5);
+  |Nexus Platform|
+  :Notify engineers, track acknowledgement;
+  |Field Engineer|
+  :Acknowledge notice;
+else (no)
+endif
+
+|Project Manager|
+:Specify skills, period, site, client (UC6);
+|Nexus Platform|
+:Filter candidates (experience, certification,\nclient acceptance, availability);
+|Project Manager|
+:Select specialist;
+|Nexus Platform|
+:Place atomic reservation;
+|Client Representative|
+if (Client pre-approval exists?) then (no)
+  :Approve specialist;
+else (yes)
+endif
+|Nexus Platform|
+:Confirm assignment, authorise travel and access;
+
+|Project Manager|
+if (Specialist must be replaced?) then (yes)
+  :Select assignment, give reason (UC7);
+  |Nexus Platform|
+  :Mark original approval not transferable;
+  |Client Representative|
+  :Approve replacement;
+  |Nexus Platform|
+  :Cancel or transfer travel and access;
+else (no)
+endif
+
+|Field Engineer|
+:Sync guidance, authority token and assignment (UC8);
+:Record observations against recorded versions;
+|Client Representative|
+:Sign inspection record;
+|Nexus Platform|
+:Seal record locally with hash;
+:Submit on reconnect with idempotency key;
+:Validate and accept record;
+if (Superseded version or\nsuspended assignment?) then (yes)
+  :Flag record (not rejected);
+else (no)
+endif
+
+if (Concurrent records from same base?) then (yes)
+  :Detect divergence, freeze signed record (UC9);
+  :Propose Consolidated Record;
+  |Project Manager|
+  :Accept, edit or reject each difference;
+  |Nexus Platform|
+  :Publish consolidated record;
+else (no)
+endif
+
+if (Client disputes inspection?) then (yes)
+  |Security Officer|
+  :Select inspection record (UC13);
+  |Nexus Platform|
+  :Assemble evidence pack, state gaps;
+  :Export with integrity hashes;
+else (no)
+endif
+
+if (Partner requests withdrawal?) then (yes)
+  |Knowledge Steward|
+  :Review affected fragments and records (UC11);
+  :Retire, replace or re-licence;
+  |Nexus Platform|
+  :Block new use, keep read access;
+  :Notify affected authors and PMs;
+else (no)
+endif
+
+|Director|
+:Select period and region (UC12);
+|Nexus Platform|
+:Calculate measures, apply small-cell protection;
+|Director|
+:View reuse and value measures;
+stop
+
+@enduml

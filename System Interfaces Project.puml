@@ -1,0 +1,132 @@
+@startuml Nexus_System_Interface
+title System Interfaces
+
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam defaultFontSize 18
+skinparam classFontStyle bold
+skinparam classBackgroundColor #FFFFFF
+skinparam classBorderColor #000000
+skinparam ClassBorderThickness 2
+hide circle
+show empty attributes
+hide empty methods
+
+class ISearchResources {
+  +search()
+  +openResult()
+  +viewSanitisedSummary()
+  +viewCachedItems()
+  +recordAccess()
+}
+
+class IAuthorResource {
+  +createDraft()
+  +editSection()
+  +declareSourceAndOwner()
+  +declareRightsClass()
+  +requestNewVariant()
+  +flagUrgentCorrection()
+  +submitForReview()
+}
+
+class IReviewApproval {
+  +assignReviewers()
+  +reviewDraft()
+  +approveVersion()
+  +requestChanges()
+  +confirmVersion()
+  +publishVersion()
+}
+
+class ICorrectionRollout {
+  +listAffectedWork()
+  +evaluateImpact()
+  +recordImpactDecision()
+  +forceStopUse()
+  +trackAcknowledgement()
+  +escalateToRegionalLead()
+}
+
+class IDecisionRegister {
+  +recordDecision()
+  +recordTemporaryException()
+  +checkApproverAuthority()
+  +markProvisional()
+  +queueOfflineDecision()
+}
+
+class ISpecialistAllocation {
+  +specifyRequest()
+  +filterCandidates()
+  +selectSpecialist()
+  +reserveSpecialist()
+  +approveSpecialist()
+  +confirmAssignment()
+  +authoriseTravelAndAccess()
+}
+
+class ISpecialistReplacement {
+  +replaceSpecialist()
+  +requestClientApproval()
+  +cancelOrTransferTravelAccess()
+  +revokeAccess()
+}
+
+class IInspectionRecorder {
+  +syncBeforeDeparture()
+  +recordObservation()
+  +signRecord()
+  +sealRecord()
+  +submitRecord()
+  +returnReceipt()
+}
+
+class IRecordReconciliation {
+  +detectConcurrentRecords()
+  +proposeConsolidatedRecord()
+  +resolveDifference()
+  +publishConsolidatedRecord()
+}
+
+class IIdentityAuthorityManager {
+  +receiveFeed()
+  +resolveIdentity()
+  +applyPrecedenceRules()
+  +updateAuthorityRecord()
+  +createProjectPersona()
+  +reevaluateSessions()
+  +raiseConflictCase()
+}
+
+class IRightsManager {
+  +requestWithdrawal()
+  +listAffectedItems()
+  +retireItem()
+  +replaceItem()
+  +relicenceItem()
+  +createTombstone()
+}
+
+class INotificationManager {
+  +sendNotice()
+  +queueNotice()
+  +deliverOnSync()
+  +trackAcknowledgement()
+}
+
+class IMeasuresReport {
+  +selectPeriodAndRegion()
+  +calculateMeasures()
+  +applySmallCellProtection()
+  +viewMeasures()
+}
+
+class IAuditEvidence {
+  +selectInspectionRecord()
+  +assembleEvidencePack()
+  +stateEvidenceGaps()
+  +exportEvidencePack()
+}
+
+@enduml

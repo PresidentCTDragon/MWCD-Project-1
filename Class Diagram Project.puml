@@ -1,0 +1,158 @@
+@startuml Nexus_Actors_System
+title Nexus Platform - Actors and System
+
+left to right direction
+skinparam classAttributeIconSize 0
+hide empty attributes
+
+class NexusPlatform <<system>> {
+  + searchResources()
+  + authorRevise()
+  + reviewApprove()
+  + rollOutCorrection()
+  + recordDecision()
+  + allocateSpecialist()
+  + replaceSpecialist()
+  + reconcileRecords()
+  + manageRights()
+  + performInspection()
+  + manageAuthority()
+  + auditEvidence()
+  + viewMeasures()
+}
+
+abstract class User <<actor>> {
+  + userId : String
+  + name : String
+  + status : String
+  + authenticate()
+  + viewAuthorityStatus()
+}
+
+class Employee <<actor>> {
+  + employeeId : String
+  + department : String
+  + searchResources(query : String)
+  + viewResource(resourceId : String)
+}
+
+class Author <<actor>> {
+  + authorId : String
+  + specialism : String [0..*]
+  + createDraft(resourceId : String, variantId : String)
+  + editSection(sectionId : String, content : Text)
+  + declareSource(fragmentId : String, source : String)
+  + submitForReview(draftId : String)
+}
+
+class Reviewer <<actor>> {
+  + reviewerId : String
+  + expertiseAreas : String [0..*]
+  + conflictStatus : String
+  + reviewDraft(draftId : String)
+  + requestChanges(draftId : String, feedback : Text)
+  + approveDraft(draftId : String)
+}
+
+class ProjectManager <<actor>> {
+  + managerId : String
+  + assignedProjectIds : String [0..*]
+  + decisionAuthority : String
+  + evaluateImpact(versionId : String)
+  + recordDecision(projectId : String, decision : Text)
+  + allocateSpecialist(requestId : String)
+  + replaceSpecialist(assignmentId : String, reason : Text)
+  + reconcileRecords(recordIds : String [1..*])
+}
+
+class KnowledgeSteward <<actor>> {
+  + stewardId : String
+  + rightsScope : String
+  + jurisdiction : String
+  + manageRights(resourceId : String)
+  + confirmVersion(versionId : String)
+  + forceStopUse(versionId : String)
+  + processWithdrawal(fragmentId : String)
+}
+
+class FieldEngineer <<actor>> {
+  + engineerId : String
+  + certifications : String [0..*]
+  + currentAssignmentId : String [0..1]
+  + offlineCapable : Boolean
+  + syncAssignment(assignmentId : String)
+  + recordObservation(inspectionId : String, finding : Text)
+  + sealRecord(recordId : String)
+  + submitRecord(recordId : String, idempotencyKey : String)
+  + acknowledgeNotice(versionId : String)
+}
+
+class ClientRepresentative <<actor>> {
+  + representativeId : String
+  + organisationId : String
+  + approvalScope : String
+  + approveSpecialist(specialistId : String)
+  + approveReplacement(assignmentId : String)
+  + signInspectionRecord(recordId : String)
+  + disputeInspection(recordId : String)
+}
+
+class SecurityOfficer <<actor>> {
+  + officerId : String
+  + jurisdiction : String
+  + clearanceLevel : String
+  + receiveAuthorityFeed(feedId : String)
+  + manageAuthority(personId : String)
+  + auditEvidence(recordId : String)
+  + coInitiateAudit(period : DateRange)
+}
+
+class Director <<actor>> {
+  + directorId : String
+  + region : String
+  + reportingLevel : String
+  + viewMeasures(period : DateRange, region : String)
+  + exportMeasures(period : DateRange)
+  + coInitiateAudit(period : DateRange)
+}
+
+' ---------- User inheritance ----------
+User <|-- Employee
+User <|-- Author
+
+Employee "1..*" -- "1" NexusPlatform : Search Resources
+Author "1..*" -- "1" NexusPlatform : Author / Revise
+Reviewer "1..*" -- "1" NexusPlatform : Review and Approve
+
+ProjectManager "1..*" -- "1" NexusPlatform : Review and Approve\nRoll out Correction\nRecord Decision\nAllocate Specialist\nReplace Specialist\nReconcile Records
+
+KnowledgeSteward "1..*" -- "1" NexusPlatform : Manage Rights
+
+FieldEngineer "1..*" -- "1" NexusPlatform : Perform Inspection
+ClientRepresentative "1..*" -- "1" NexusPlatform : Perform Inspection
+
+SecurityOfficer "1..*" -- "1" NexusPlatform : Manage Authority\nAudit Evidence
+Director "1..*" -- "1" NexusPlatform : View Measures
+
+' ---------- Interrelationships between actors ----------
+Author --> Reviewer : submits version\nfor review (UC2, UC3)
+Reviewer --> KnowledgeSteward : approved draft\nfor confirmation (UC3)
+KnowledgeSteward --> ProjectManager : publication impact,\nforced "stop use" (UC3, UC4)
+KnowledgeSteward --> Author : withdrawal\nnotification (UC11)
+KnowledgeSteward --> ProjectManager : withdrawal\nnotification (UC11)
+ProjectManager --> FieldEngineer : rolls out correction,\ntracks acknowledgement (UC4)
+ProjectManager --> ClientRepresentative : requests approval of\nspecialist / replacement (UC6, UC7)
+ClientRepresentative --> FieldEngineer : countersigns\ninspection record (UC8)
+FieldEngineer --> ProjectManager : submits records,\nclarifies conflicts (UC8, UC9)
+SecurityOfficer --> Employee : manages identity\nand authority (UC10)
+SecurityOfficer --> ProjectManager : manages identity\nand authority (UC10)
+ClientRepresentative --> SecurityOfficer : disputes inspection (UC13)
+Director --> SecurityOfficer : co-initiates audit (UC13)
+
+note bottom of NexusPlatform
+  <<extends>>
+  rollOutCorrection extends reviewApprove
+  replaceSpecialist extends allocateSpecialist
+end note
+
+@enduml

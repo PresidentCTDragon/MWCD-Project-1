@@ -1,0 +1,100 @@
+@startuml Nexus_Sequence_Diagram
+title Allocate Specialist, Perform Inspection and Reconcile Records (UC6, UC8, UC9)
+
+skinparam shadowing false
+skinparam defaultFontSize 15
+skinparam sequenceMessageAlign left
+autonumber
+
+participant "Project Manager" as PM
+participant "Client Representative" as CR
+participant "Field Engineer" as FE
+participant "Web Portal" as Web
+participant "Client Portal" as CP
+participant "Offline Field App" as App
+participant "Allocation Service\n(ISpecialistAllocation)" as Alloc
+participant "Inspection Service\n(IInspectionRecorder)" as Insp
+participant "Correction Rollout\n(ICorrectionRollout)" as Roll
+participant "Reconciliation Service\n(IRecordReconciliation)" as Rec
+participant "Notification Manager\n(INotificationManager)" as Notify
+participant "Travel / Site Access\nSystems" as Ext
+participant "Nexus Data Store" as Store
+
+== Request and allocate specialist (UC6) ==
+PM -> Web : enter skills, period, site, client
+Web -> Alloc : specifyRequest()
+Alloc -> Alloc : filterCandidates()\n(experience, certification for whole period,\nclient acceptance, availability)
+alt no fully valid candidate
+  Alloc --> Web : near-matches with the gap and renewal option
+else candidates found
+  Alloc --> Web : valid candidates
+end
+PM -> Web : choose specialist
+Web -> Alloc : selectSpecialist()
+Alloc -> Store : reserveSpecialist() (atomic)
+alt conflicting reservation by another office
+  Store --> Alloc : conflict
+  Alloc --> Web : request fails or is queued
+else reservation placed
+  Store --> Alloc : reserved
+  opt no client pre-approval
+    Alloc -> CP : request approval
+    CR -> CP : approve specialist
+    CP -> Alloc : approveSpecialist()
+  end
+  Alloc -> Alloc : confirmAssignment()
+  Alloc -> Ext : authoriseTravelAndAccess()
+  Alloc -> Notify : sendNotice(confirmation)
+  Alloc -> Store : record assignment (audit entry)
+end
+
+== Perform inspection (UC8) ==
+FE -> App : sync before departure
+App -> Insp : syncBeforeDeparture()
+Insp --> App : guidance, authority token, assignment
+note right of App : Engineer may now work offline
+loop each observation on site
+  FE -> App : recordObservation() against recorded versions
+end
+CR -> App : sign record
+FE -> App : sealRecord()
+App -> App : seal locally with hash
+
+== Reconnect and submit ==
+App -> Insp : submitRecord(idempotency key)
+alt duplicate submission
+  Insp --> App : returnReceipt() (original receipt)
+else new record
+  Insp -> Store : validate record and authority token
+  Insp -> Roll : check version in force and assignment status
+  Roll --> Insp : status
+  opt correction issued meanwhile
+    Insp -> Insp : flag "performed under superseded version"\n(record is not rejected)
+  end
+  opt assignment suspended meanwhile
+    Insp -> Insp : flag "provisional, authority under review"
+  end
+  Insp -> Store : store accepted record (audit entry)
+  Insp --> App : returnReceipt()
+end
+
+== Reconcile concurrent records (UC9) ==
+opt two records derived from the same base
+  Insp -> Rec : detectConcurrentRecords()
+  Rec -> Store : freeze signed record
+  Rec -> Rec : proposeConsolidatedRecord()\n(per-field differences)
+  Rec --> Web : proposed Consolidated Record
+  loop each difference
+    PM -> Web : accept, edit or reject
+    Web -> Rec : resolveDifference()
+  end
+  opt conflicting findings on the same item
+    Rec -> Store : retain both findings, flag
+    Rec -> Notify : sendNotice(clarification request)
+    Notify --> FE : clarification request
+  end
+  Rec -> Store : publishConsolidatedRecord()\n(references signed record(s))
+  Rec --> Web : consolidated record published
+end
+
+@enduml

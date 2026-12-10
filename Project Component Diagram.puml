@@ -1,0 +1,128 @@
+@startuml Nexus_Component_Diagram
+title Nexus Platform - Component Diagram
+
+skinparam shadowing false
+skinparam defaultFontSize 16
+skinparam componentStyle uml2
+left to right direction
+
+' ---------------- User channels ----------------
+package "User Channels" as Channels {
+  component "Web Portal" as Web
+  component "Offline Field App" as FieldApp
+  component "Client Portal" as ClientPortal
+}
+
+' ---------------- Nexus Platform ----------------
+package "Nexus Platform" as Nexus {
+  component "Search & Access\nService" as Search
+  component "Authoring\nService" as Authoring
+  component "Review & Publication\nService" as Review
+  component "Correction Rollout\nService" as Rollout
+  component "Decision Register" as Decisions
+  component "Specialist Allocation\nService" as Allocation
+  component "Inspection\nService" as Inspection
+  component "Reconciliation\nService" as Reconcile
+  component "Identity & Authority\nManager" as Identity
+  component "Rights Manager" as Rights
+  component "Notification\nManager" as Notify
+  component "Measures\nService" as Measures
+  component "Audit & Evidence\nService" as Audit
+  database "Nexus Data Store\n(append-only audit log)" as Store
+}
+
+' ---------------- External systems ----------------
+package "External Systems" as External {
+  component "HR System" as HR
+  component "Project System" as ProjectSys
+  component "Client Lists" as ClientLists
+  component "Travel System" as Travel
+  component "Site Access System" as SiteAccess
+  component "Messaging Service" as Messaging
+  component "Partner Contract\nRecords" as Partner
+}
+
+' ---------------- Provided interfaces ----------------
+interface ISearchResources as ISearch
+interface IAuthorResource as IAuthor
+interface IReviewApproval as IReview
+interface ICorrectionRollout as ICorrection
+interface IDecisionRegister as IDecision
+interface ISpecialistAllocation as IAllocation
+interface ISpecialistReplacement as IReplacement
+interface IInspectionRecorder as IInspect
+interface IRecordReconciliation as IReconcile
+interface IIdentityAuthorityManager as IIdentity
+interface IRightsManager as IRights
+interface INotificationManager as INotify
+interface IMeasuresReport as IMeasures
+interface IAuditEvidence as IAudit
+
+Search -- ISearch
+Authoring -- IAuthor
+Review -- IReview
+Rollout -- ICorrection
+Decisions -- IDecision
+Allocation -- IAllocation
+Allocation -- IReplacement
+Inspection -- IInspect
+Reconcile -- IReconcile
+Identity -- IIdentity
+Rights -- IRights
+Notify -- INotify
+Measures -- IMeasures
+Audit -- IAudit
+
+' ---------------- External provided interfaces ----------------
+interface "ITravelBooking" as ITravel
+interface "ISiteAccess" as IAccess
+interface "IMessaging" as IMessage
+Travel -- ITravel
+SiteAccess -- IAccess
+Messaging -- IMessage
+
+' ---------------- Channels use Nexus interfaces ----------------
+Web ..> ISearch
+Web ..> IAuthor
+Web ..> IReview
+Web ..> ICorrection
+Web ..> IDecision
+Web ..> IAllocation
+Web ..> IReplacement
+Web ..> IReconcile
+Web ..> IRights
+Web ..> IIdentity
+Web ..> IMeasures
+Web ..> IAudit
+
+FieldApp ..> IInspect : sync, seal,\nsubmit
+FieldApp ..> ICorrection : notices
+FieldApp ..> ISearch : cached items
+
+ClientPortal ..> IAllocation : approve
+ClientPortal ..> IReplacement : approve
+ClientPortal ..> IInspect : sign
+
+' ---------------- Internal dependencies ----------------
+Search ..> IIdentity
+Allocation ..> IIdentity
+Authoring ..> IRights
+Review ..> ICorrection
+Inspection ..> IReconcile
+Rollout ..> INotify
+Allocation ..> INotify
+Rights ..> INotify
+Allocation ..> ITravel
+Allocation ..> IAccess
+Notify ..> IMessage
+
+' ---------------- External systems use Nexus interfaces ----------------
+HR ..> IIdentity : identity feed
+ProjectSys ..> IIdentity : project feed
+ClientLists ..> IIdentity : client lists
+Partner ..> IRights : withdrawal\nrequest
+
+' ---------------- Data store ----------------
+Nexus ..> Store : read / append
+
+@enduml
